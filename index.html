@@ -399,7 +399,7 @@
     <p class="login-sub">試作版・架空データのみ</p>
     <form id="login-form" autocomplete="off">
       <label for="login-code">招待コード</label>
-      <input id="login-code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" maxlength="9" required>
+      <input id="login-code" inputmode="url" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" maxlength="14" autocomplete="off" autocorrect="off" required>
       <div id="login-error" class="login-error" role="alert" hidden></div>
       <button type="submit" class="btn btn-primary">ログイン</button>
     </form>
@@ -545,18 +545,42 @@
   document.addEventListener('DOMContentLoaded', function () {
     var form = document.getElementById('login-form');
     var input = document.getElementById('login-code');
-    input.addEventListener('input', function () {
-      var v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-      input.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v;
+    // 大文字化とハイフン入れ。iPhoneの日本語キーボードなどで文字が「変換中」のときに書き換えると、
+    // 文字が二重に入るので、変換中は触らず、確定（compositionend）してから整える。
+    // 招待コードは8文字（ABCD-EFGH）、管理者コードは12文字（ABCD-EFGH-JKLM）。
+    var composing = false;
+    function formatCode(s) {
+      var v = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      return v.match(/.{1,4}/g) ? v.match(/.{1,4}/g).join('-') : '';
+    }
+    function tidy() {
+      var next = formatCode(input.value);
+      if (next === input.value) return;
+      var atEnd = input.selectionStart === input.value.length;
+      input.value = next;
+      if (atEnd) { try { input.setSelectionRange(next.length, next.length); } catch (e) { /* 対応していない端末 */ } }
+    }
+    input.addEventListener('compositionstart', function () { composing = true; });
+    input.addEventListener('compositionend', function () { composing = false; tidy(); });
+    input.addEventListener('input', function (e) {
+      if (composing || e.isComposing) return;
+      tidy();
     });
+    input.addEventListener('blur', tidy);
+    var sending = false;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (sending) return;   // 二重送信を防ぐ（1回きりの招待コードを二度使わない）
+      composing = false;
+      input.value = formatCode(input.value);
+      sending = true;
       var btn = form.querySelector('button');
       var err = document.getElementById('login-error');
       btn.disabled = true;
       btn.textContent = '確認中…';
       err.hidden = true;
       call('authRedeem', [input.value, deviceLabel()], function (json) {
+        sending = false;
         var res = JSON.parse(json);
         setToken(res.token);
         input.value = '';
@@ -567,6 +591,7 @@
         queue = [];
         q.forEach(function (c) { call(c[0], c[1], c[2], c[3]); });
       }, function (e2) {
+        sending = false;
         btn.disabled = false;
         btn.textContent = 'ログイン';
         err.textContent = e2.message;

@@ -1,6 +1,6 @@
-// ロケツーリズム管理 PWA（201a46d60c）
+// ロケツーリズム管理 PWA（0e257c238e）
 // 保存するのは画面のファイルだけ。API（データ）への通信は横取りしない。
-const CACHE = 'lt-201a46d60c';
+const CACHE = 'lt-0e257c238e';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
