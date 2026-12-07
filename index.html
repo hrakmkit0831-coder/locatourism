@@ -6,12 +6,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="ロケ管理">
+  <meta name="apple-mobile-web-app-title" content="旭ロケ">
   <meta name="robots" content="noindex, nofollow">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <title>ロケツーリズム管理</title>
+  <title>旭ロケーションサービス</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <style>
   :root {
@@ -395,8 +395,8 @@
 <div id="login" class="login" hidden>
   <div class="login-box">
     <img src="./icons/icon-192.png" alt="" class="login-icon" width="72" height="72">
-    <h1 class="login-title">ロケツーリズム管理</h1>
-    <p class="login-sub">試作版・架空データのみ</p>
+    <h1 class="login-title">旭ロケーションサービス</h1>
+    <p class="login-sub">ロケの問い合わせ・案件・撮影実績の管理</p>
     <form id="login-form" autocomplete="off">
       <label for="login-code">招待コード</label>
       <input id="login-code" inputmode="url" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" maxlength="14" autocomplete="off" autocorrect="off" required>
@@ -407,10 +407,9 @@
   </div>
 </div>
 
-  <div class="env-banner" role="note">試作版・架空データのみ（実在の会社・作品・人物とは関係ありません）</div>
   <header class="app-header">
     <div class="app-top">
-      <div class="app-title">ロケツーリズム管理<span class="env-pill" title="試作版・架空データのみ">試作</span></div>
+      <div class="app-title">旭ロケーションサービス</div>
       <a id="sheet-link" class="btn btn-small" href="#" target="_blank" rel="noopener" title="スプレッドシートを別タブで開く" hidden>シートを開く ↗</a>
     </div>
     <nav class="tabs" aria-label="画面の切り替え">
@@ -1113,7 +1112,7 @@
           return p.companyId ? c.companyId === p.companyId : (p.companyName && c.companyName === p.companyName);
         });
         return '<div class="sec-head" style="margin-top:12px"><h2 style="font-size:14px">担当者（' + people.length + '人）</h2>' +
-          '<a class="btn btn-small" href="#" data-go="/scan">名刺を撮る</a></div>' +
+          (aiOn() ? '<a class="btn btn-small" href="#" data-go="/scan">名刺を撮る</a>' : '<a class="btn btn-small" href="#" data-go="/edit/contacts/new">＋ 追加</a>') + '</div>' +
           (people.length ? people.map(function (c) { return contactItem(c, false); }).join('') : '<p class="empty" style="margin:0">登録されていません</p>');
       })() + '</section></div>';
 
@@ -1360,7 +1359,6 @@
         '<span class="menu-sub">' + esc(S.me.email) + '／' + esc(ROLE_LABEL[S.me.role] || S.me.role) + '</span></div></li>' +
         (window.__lt ? '<li><button type="button" class="menu-logout" data-action="logout">ログアウト</button></li>' : '') + '</ul>';
     }
-    html += '<p class="note">試作版・架空データのみ（実在の会社・作品・人物とは関係ありません）。</p>';
     view.innerHTML = html;
   }
 
@@ -1509,7 +1507,10 @@
   function mailAiSection(m) {
     var hasAi = !!(m.aiCategory || m.aiSummary);
     var html = '<section class="card ai-card"><div class="sec-head"><h2>AI下書き</h2>' +
-      (m.status === '未確認' ? '<button type="button" class="btn btn-small" data-action="mail-draft" data-mail="' + esc(m.id) + '">' + (hasAi ? '作り直す' : 'AIで下書きを作る') + '</button>' : '') + '</div>';
+      (m.status === '未確認' && aiOn() ? '<button type="button" class="btn btn-small" data-action="mail-draft" data-mail="' + esc(m.id) + '">' + (hasAi ? '作り直す' : 'AIで下書きを作る') + '</button>' : '') + '</div>';
+    if (!hasAi && !aiOn()) {
+      return html + '<p class="empty" style="margin:0">AIを使う機能は、市の確認が取れるまで止めています。</p></section>';
+    }
     if (!hasAi) {
       return html + '<p class="empty" style="margin:0">まだ作っていません。分類・要約・足りない情報・返信の文案をAIが下書きします（電話番号・メールアドレスは伏せて送ります）。</p></section>';
     }
@@ -1554,13 +1555,13 @@
   var contactQuery = '';
 
   function renderContacts() {
-    var html = pageHead('連絡先', '<a class="btn btn-primary" href="#" data-go="/scan">名刺を撮る</a> <a class="btn" href="#" data-go="/edit/contacts/new">＋ 手入力</a>') +
+    var html = pageHead('連絡先', aiOn() ? '<a class="btn btn-primary" href="#" data-go="/scan">名刺を撮る</a> <a class="btn" href="#" data-go="/edit/contacts/new">＋ 手入力</a>' : '<a class="btn btn-primary" href="#" data-go="/edit/contacts/new">＋ 追加</a>') +
       '<div class="filters" role="search" style="grid-template-columns:1fr"><input type="search" id="contact-q" placeholder="氏名・会社・部署・メールで検索" value="' + esc(contactQuery) + '" aria-label="キーワード"></div>' +
       '<div id="contact-list"></div>';
     view.innerHTML = html;
     document.getElementById('contact-q').addEventListener('input', function (e) { contactQuery = e.target.value; renderContactRows(); });
     renderContactRows();
-    fab('/scan', '名刺を撮る', 'camera');
+    if (aiOn()) fab('/scan', '名刺を撮る', 'camera'); else fab('/edit/contacts/new', '連絡先を追加');
   }
 
   function renderContactRows() {
@@ -1608,7 +1609,10 @@
     if (v) v.srcObject = null;
   }
 
+  function aiOn() { return !!(S && S.app && S.app.aiEnabled); }
+
   function renderScan() {
+    if (!aiOn()) { view.innerHTML = '<a class="back" href="#" data-go="/contacts">← 連絡先</a><h1>名刺を撮る</h1><p class="empty">AIを使う機能は、市の確認が取れるまで止めています。「＋ 追加」から手入力してください。</p>'; return; }
     view.innerHTML = '<a class="back" href="#" data-go="/contacts">← 連絡先</a><h1>名刺を撮る</h1>' +
       '<div class="scan-box" id="scan-box">' +
       '<video id="scan-video" playsinline muted autoplay></video>' +
