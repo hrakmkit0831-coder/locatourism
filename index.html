@@ -960,7 +960,7 @@
       if (st.category && r.category !== st.category) return false;
       if (!matchStatus(r.status, st.status, INQUIRY_GROUPS)) return false;
       if (st.assignee === '__none' ? r.assignee : (st.assignee && r.assignee !== st.assignee)) return false;
-      if (q && [r.id, r.companyName, r.title, r.body, r.contactName, r.projectId].join(' ').toLowerCase().indexOf(q) < 0) return false;
+      if (q && [r.id, r.legacyId, r.companyName, r.title, r.body, r.contactName, r.projectId].join(' ').toLowerCase().indexOf(q) < 0) return false;
       return true;
     }).sort(function (a, b) { return compare(a, b, st.sort, st.dir); });
 
@@ -992,7 +992,7 @@
     var acts = (S.groups.activitiesByInquiry[id] || []).slice().sort(function (a, b) { return compare(a, b, 'actedAt', -1); });
     var html = '<a class="back" href="#" data-go="/inquiries">← 問い合わせ一覧</a>' +
       '<div class="detail-head"><h1>' + esc(r.title || '（作品名なし）') + '</h1>' + badge(r.status) + '</div>' +
-      '<div class="sub">' + esc(r.id) + '／受付 ' + esc(r.receivedAt) + '（' + esc(r.channel) + '）</div>' +
+      '<div class="sub">' + esc(r.id) + (r.legacyId ? '（台帳 ' + esc(r.legacyId) + '）' : '') + '／受付 ' + esc(r.receivedAt) + '（' + esc(r.channel) + '）</div>' +
       '<div class="actions">' +
       '<a class="btn" href="#" data-go="/edit/inquiries/' + esc(r.id) + '">編集</a>' +
       '<a class="btn" href="#" data-go="' + esc(link('/edit/activities/new', { inquiryId: r.id, projectId: r.projectId })) + '">＋ 対応履歴</a>' +
@@ -1868,6 +1868,7 @@
 
     sch.columns.forEach(function (c) {
       if (AUTO_KEYS.indexOf(c.key) >= 0) return;
+      if (c.key === 'legacyId') return;   // 台帳からの取り込み時だけ入る。画面では編集しない
       if (c.key === 'companyId' && (table === 'inquiries' || table === 'projects' || table === 'contacts')) return; // 会社名から自動で付く
       html += fieldHtml(table, c, rec[c.key], ed.required.indexOf(c.key) >= 0);
       if (table === 'shootPlans' && c.key === 'headcount') html += planLocationsField(isNew ? [] : (S.groups.locsByPlan[id] || []).map(function (x) { return x.locationId; }));
